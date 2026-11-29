@@ -662,29 +662,28 @@ input, textarea { border-radius: 16px; }
 .talk-button { margin-top: 24px; }
 .event-info h3, .section-title, .tip-card h3, .bank-card h3, .alumni-copy strong, .setup-card h2, .practice-card h2, .empty-state h2, .complete-card h2, .mock-card.done h2, .launch-card strong, .detail-heading h1, .compare-table thead strong { font-weight: 800; }
 
-/* Availability indicator (like an online dot). Status colors are standard, not brand colors. */
-:root { --status-available: #43B581; --status-busy: #E5484D; --status-idle: #F5A623; --status-away: #8E9C97; }
-.status-pill { display: inline-flex; align-items: center; gap: 9px; padding: 7px 14px 7px 10px; border-radius: 999px; background: var(--white); box-shadow: var(--soft-shadow); font-size: 14px; color: var(--spartan); white-space: nowrap; }
-.status-pill strong { font-weight: 800; }
-.status-pill small { display: block; font-size: 13px; opacity: .8; }
-.status-dot { position: relative; display: inline-block; width: 12px; height: 12px; min-width: 12px; border-radius: 50%; background: var(--status-available); }
-.status-available .status-dot, .status-dot.status-available { background: var(--status-available); }
-.status-busy .status-dot { background: var(--status-busy); }
-.status-idle .status-dot { background: var(--status-idle); }
-.status-away .status-dot, .status-dot.status-away { background: var(--status-away); }
-.status-available .status-dot:after, .status-idle .status-dot:after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: ping 1.8s ease-out infinite; }
+/* Posting status: is this job real and still open? Status colors are standard, not brand colors. */
+:root { --posting-open: #2E9E5B; --posting-closing: #E09B12; --posting-filled: #D64545; --posting-unverified: #8E9C97; }
+.job-tags { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.posting-badge { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px 4px 8px; border-radius: 999px; font-size: 13px; font-weight: 800; color: var(--spartan); background: var(--green-100); white-space: nowrap; }
+.posting-dot { position: relative; width: 10px; height: 10px; min-width: 10px; border-radius: 50%; }
+.posting-open .posting-dot { background: var(--posting-open); }
+.posting-closing .posting-dot { background: var(--posting-closing); }
+.posting-filled .posting-dot { background: var(--posting-filled); }
+.posting-unverified .posting-dot { background: var(--posting-unverified); }
+.posting-badge.posting-open { background: #E3F4EA; }
+.posting-badge.posting-closing { background: #FCF1DC; }
+.posting-badge.posting-filled { background: #FBE5E5; }
+.posting-badge.posting-unverified { background: var(--green-100); }
+.posting-open .posting-dot:after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: ping 1.8s ease-out infinite; }
 @keyframes ping { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(2.6); opacity: 0; } }
-.status-pill.large { padding: 12px 22px 12px 16px; font-size: 18px; text-align: left; background: rgb(255 255 255 / .12); color: var(--white); box-shadow: none; }
-.status-pill.large .status-dot { width: 16px; height: 16px; min-width: 16px; }
-.site-header .status-pill { margin-right: auto; margin-left: 24px; }
-.screen-mock-live .status-pill { background: rgb(255 255 255 / .12); color: var(--white); box-shadow: none; }
-.away-screen { cursor: default; }
-.welcome-sub { font-size: 20px; line-height: 1.5; max-width: 640px; opacity: .85; }
-.idle-dialog { gap: 6px; }
-.idle-dialog h2 { margin-top: 14px; }
-.idle-dialog strong { font-weight: 800; }
-.idle-dialog .primary-button { margin-top: 6px; min-width: 220px; }
-.demo-settings .status-dot { margin: 0 4px; }
-@media (max-width: 700px) { .site-header .status-pill { margin-left: 10px; font-size: 12px; padding: 6px 10px 6px 8px; } }
-@media (max-width: 450px) { .site-header .status-pill strong { display: none; } }
-.idle-dialog h2 { font-weight: 800; margin-top: 0; }
+.job-card.posting-card-filled .event-info, .job-card.posting-card-filled .job-icon, .job-card.posting-card-unverified .event-info h3 + p, .job-card.posting-card-filled h3 { opacity: .55; }
+.job-card.posting-card-filled .posting-badge { opacity: 1; }
+.posting-banner { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 18px; padding: 14px 16px; border-radius: 18px; background: var(--green-50); border-left: 5px solid var(--posting-unverified); }
+.posting-banner p { font-size: 14px; line-height: 1.6; color: var(--spartan); }
+.posting-banner.posting-open { border-left-color: var(--posting-open); background: #F1FAF4; }
+.posting-banner.posting-closing { border-left-color: var(--posting-closing); background: #FEF8EC; }
+.posting-banner.posting-filled { border-left-color: var(--posting-filled); background: #FDF2F2; }
+.open-toggle { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 8px 16px 8px 12px; border-radius: 999px; background: var(--white); box-shadow: var(--soft-shadow); font-size: 14px; font-weight: 700; }
+.open-toggle.on { background: var(--kelly-100); }
+.open-toggle.on .check-box { background: var(--spartan); border-color: var(--spartan); color: var(--white); animation: pop .45s var(--spring); }

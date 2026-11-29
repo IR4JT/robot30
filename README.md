@@ -14,7 +14,7 @@ Open the local URL printed in your terminal (opening `index.html` directly shows
 ## Try the prototype
 
 - The tablet sits on the robot's body (the robot has its own head), so the screen has no face. Tap the start screen, then one of six options.
-- **Find jobs:** pick a field to see sample internships. Tap **Compare** on 2–3 of them to see them side by side.
+- **Find jobs:** pick a field to see sample internships. Tap **Compare** on 2–3 of them to see them side by side. Each posting shows a status (Actively hiring, Closing soon, Likely filled, or Can’t verify) so students can avoid ghost and fake postings; the prototype uses sample results. Each posting also has a QR code to find it on your phone.
 - **Practice with me:** pick a topic, then answer 3 interview questions out loud with a 60-second timer. A tip and sample answer follow each one.
 - **Application help:** resume tips and a resume builder (download a .txt draft); an interview question bank by category, plus typed interview practice.
 - **Alumni finder:** answer three tap questions to get matched with sample alumni (simple rules, not AI), or browse by field. Profiles include a QR code to MSU alumni on LinkedIn.

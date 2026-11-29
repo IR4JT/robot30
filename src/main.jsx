@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowLeft, Bookmark, Building2, BriefcaseBusiness, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, DollarSign, Download, Expand, ExternalLink, FileText, GraduationCap, HeartPulse, House, Keyboard, Lightbulb, MapPin, MessageCircle, Mic, Minimize, Plus, Repeat, RotateCcw, Settings2, Sparkles, Users, X } from 'lucide-react';
-import { alumni, ALUMNI_LINK, bankCategories, calendarLink, eventFilters, events, fields, jobLink, jobs, matchQuestions, questionBank, questions, resumeTips, topics, voicePrompts } from './data.js';
+import { alumni, ALUMNI_LINK, bankCategories, calendarLink, eventFilters, events, fields, jobLink, jobs, postingStatus, matchQuestions, questionBank, questions, resumeTips, topics, voicePrompts } from './data.js';
 import QRCode from './QRCode.jsx';
 import '@fontsource/nunito/400.css';
 import '@fontsource/nunito/600.css';
@@ -16,25 +16,11 @@ const MOCK_LENGTH = 3;
 const CAL_YEAR = 2026, CAL_MONTH = 11; // December 2026 (months are 0-based)
 // Robot voice (text-to-speech). Off for the silent prototype; set to true when the robot has sound.
 const SOUND_ON = false;
-// After this many seconds with no taps, the robot asks "Still there?", then resets for the next person.
-const IDLE_SECONDS = 60;
-const IDLE_GRACE = 15;
-
-// Discord-style availability, shown so people walking by know if the robot is free.
-const STATUS = {
-  available: { label: 'Available', note: 'Come say hi!' },
-  busy: { label: 'Helping a student', note: 'Back soon' },
-  idle: { label: 'Still there?', note: 'Resetting soon' },
-  away: { label: 'Be right back', note: 'Charging up' },
-};
-function StatusPill({ status, large = false }) {
-  return <span className={`status-pill status-${status} ${large ? 'large' : ''}`} role="status"><span className="status-dot" aria-hidden="true" /><span><strong>{STATUS[status].label}</strong>{large && <small>{STATUS[status].note}</small>}</span></span>;
-}
 
 function robotLine(screen, field) {
   return {
     home: 'Hi there! 👋 How can I help you today?',
-    jobs: field ? 'Ooh, good pick! Here are a few options. ✨' : 'What kind of internship sounds fun to you?',
+    jobs: field ? 'Ooh, good pick! I checked which ones are still hiring. ✨' : 'What kind of internship sounds fun to you?',
     compare: 'Here they are side by side. Which one feels right? 🤔',
     help: 'Let’s get your application looking great! 📝',
     mock: 'Let’s warm up! 💪 Pick a topic to start.',
@@ -58,6 +44,12 @@ function VoiceWave({ active }) {
   return <div className={`voice-wave ${active ? 'on' : ''}`} aria-hidden="true">{[0, 1, 2, 3, 4].map(i => <span key={i} />)}</div>;
 }
 
+// Colored dot + label showing whether a job posting is real and still open.
+function PostingBadge({ job }) {
+  const s = job.posting.status;
+  return <span className={`posting-badge posting-${s}`}><span className="posting-dot" aria-hidden="true" />{postingStatus[s].label}{s === 'closing' && ` · ${job.posting.deadline}`}</span>;
+}
+
 function RobotSays({ text, as: Tag = 'p' }) {
   const [typing, setTyping] = useState(true);
   useEffect(() => { setTyping(true); const t = setTimeout(() => setTyping(false), 650); return () => clearTimeout(t); }, [text]);
@@ -76,6 +68,7 @@ function App() {
   const params = new URLSearchParams(location.search);
   const [screen, setScreen] = useState(screens.includes(params.get('screen')) ? params.get('screen') : 'welcome');
   const [field, setField] = useState(fields.some(f => f.id === params.get('field')) ? params.get('field') : null);
+  const [onlyOpen, setOnlyOpen] = useState(false);
   const [compareIds, setCompareIds] = useState(() => (params.get('compare') || '').split(',').filter(id => jobs.some(j => j.id === id)).slice(0, 3));
   const [helpTab, setHelpTab] = useState(params.get('tab') === 'interview' ? 'interview' : 'resume');
   const [bankCat, setBankCat] = useState('about');
@@ -102,9 +95,6 @@ function App() {
   const [matchAnswers, setMatchAnswers] = useState({});
   const [alumniFilter, setAlumniFilter] = useState('all');
   const [demoOpen, setDemoOpen] = useState(false);
-  const [away, setAway] = useState(false);
-  const [idleLeft, setIdleLeft] = useState(null);
-  const lastTap = useRef(Date.now());
   const [listening, setListening] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [toast, setToast] = useState('');
@@ -117,21 +107,6 @@ function App() {
   const dialogTrigger = useRef();
 
   useEffect(() => { try { localStorage.setItem('milo-saved-events', JSON.stringify(saved)); } catch {} }, [saved]);
-  useEffect(() => {
-    const touch = () => { lastTap.current = Date.now(); setIdleLeft(null); };
-    window.addEventListener('pointerdown', touch); window.addEventListener('keydown', touch);
-    return () => { window.removeEventListener('pointerdown', touch); window.removeEventListener('keydown', touch); };
-  }, []);
-  useEffect(() => {
-    const tick = setInterval(() => {
-      const answering = screen === 'mock' && mockCat && mockPhase === 'answer';
-      if (screen === 'welcome' || answering) { lastTap.current = Date.now(); setIdleLeft(null); return; }
-      const quiet = (Date.now() - lastTap.current) / 1000;
-      if (quiet >= IDLE_SECONDS + IDLE_GRACE) { setIdleLeft(null); go('welcome'); }
-      else if (quiet >= IDLE_SECONDS) setIdleLeft(Math.ceil(IDLE_SECONDS + IDLE_GRACE - quiet));
-    }, 1000);
-    return () => clearInterval(tick);
-  });
   useEffect(() => { const change = () => setFullscreen(Boolean(document.fullscreenElement)); document.addEventListener('fullscreenchange', change); return () => document.removeEventListener('fullscreenchange', change); }, []);
   useEffect(() => {
     const close = e => { if (e.key === 'Escape') { setJob(null); setEvent(null); setPerson(null); setListening(false); setDemoOpen(false); } };
@@ -179,9 +154,9 @@ function App() {
   function go(to, { field: nextField = null, tab = 'resume' } = {}) {
     if (screen === 'jobs') lastField.current = field;
     stopTalking();
-    setScreen(to); setField(nextField); setHelpTab(tab); setFlipped([]); setEventFilter('All events');
+    setScreen(to); setField(nextField); setOnlyOpen(false); setHelpTab(tab); setFlipped([]); setEventFilter('All events');
     setJob(null); setEvent(null); setPerson(null); setListening(false); setDemoOpen(false);
-    if (to === 'welcome') { setCompareIds([]); setResume({ name: '', email: '', role: '', experience: '', skills: '' }); setResumeReady(false); setAnswer(''); setAnswered(false); setMockCat(null); }
+    if (to === 'welcome') { setCompareIds([]); }
     if (to === 'interview') { setInterviewStep(-1); setAnswered(false); setAnswer(''); }
     if (to === 'mock') { setMockCat(null); setMockPhase('answer'); }
     if (to === 'alumni') { setAlumniTab('match'); setMatchStep(0); setMatchAnswers({}); setAlumniFilter('all'); }
@@ -235,7 +210,6 @@ function App() {
 
   const isWelcome = screen === 'welcome';
   const mockLive = screen === 'mock' && mockCat;
-  const status = away ? 'away' : screen === 'welcome' ? 'available' : idleLeft !== null ? 'idle' : 'busy';
   const currentField = fields.find(f => f.id === field);
   const eventKind = screen === 'resources' ? 'career' : screen;
   const visibleEvents = events.filter(item => (screen === 'saved' ? saved.includes(item.id) : item.kind === eventKind) && (eventFilter === 'All events' || item.type === eventFilter || item.kind === eventFilter.toLowerCase()));
@@ -289,15 +263,12 @@ function App() {
   return <div className={`app screen-${screen} ${mockLive ? 'screen-mock-live' : ''}`}>
     <header className="site-header">
       <button className="brand" aria-label="Back to start screen" onClick={() => go('welcome')}><span className="university-name">MICHIGAN STATE<span>UNIVERSITY</span></span></button>
-      {!isWelcome && <StatusPill status={status} />}
       <div className="header-actions">{!isWelcome && screen !== 'home' && !mockLive && <button className="home-button" onClick={() => go('home')}><House size={20} /><span>Home</span></button>}{!isWelcome && !mockLive && <button className="saved-button" onClick={() => go('saved')}><Bookmark size={18} /><span>My plans</span>{saved.length > 0 && <b>{saved.length}</b>}</button>}<button className="icon-button fullscreen-button" aria-label={fullscreen ? 'Exit full screen' : 'Enter full screen'} title={fullscreen ? 'Exit full screen' : 'Enter full screen'} onClick={toggleFullscreen}>{fullscreen ? <Minimize size={21} /> : <Expand size={21} />}</button></div>
     </header>
 
     {isWelcome && <main className="welcome-main">
       <FloatingIcons />
-      {away
-        ? <div className="face-screen away-screen"><StatusPill status="away" large /><span className="welcome-title">Be right back! 🔋</span><span className="welcome-sub">I’m recharging. Career Services in the Student Services Building, Room 113 can help in the meantime.</span></div>
-        : <button className="face-screen" onClick={() => go('home')}><StatusPill status="available" large /><span className="welcome-eyebrow">MSU CAREER ASSISTANT</span><span className="welcome-title">Hi there! 👋<br />Need help with internships or interviews?</span><span className="welcome-cta">Tap anywhere to start</span></button>}
+      <button className="face-screen" onClick={() => go('home')}><span className="welcome-eyebrow">MSU CAREER ASSISTANT</span><span className="welcome-title">Hi there! 👋<br />Need help with internships or interviews?</span><span className="welcome-cta">Tap anywhere to start</span></button>
     </main>}
 
     {screen === 'home' && <main className="home-main page-enter">
@@ -310,10 +281,10 @@ function App() {
       <PageTop title="Find internships" line={robotLine('jobs', field)} onBack={() => go('home')} />
       <div className="field-chips" role="group" aria-label="Choose a field">{fields.map(({ id, label, Icon }) => <button key={id} className={field === id ? 'active' : ''} aria-pressed={field === id} onClick={() => chooseField(id)}><Icon size={20} />{label}</button>)}</div>
       {currentField ? <>
-        <div className="events-toolbar"><h2 className="section-title">{currentField.label} internship recommendations</h2><span className="sample-label">Tap “Compare” on 2 or 3 internships to see them side by side · Sample listings</span></div>
-        <div className="events-list">{jobs.filter(j => j.field === field).map(j => { const on = compareIds.includes(j.id); return <article key={j.id} className={`event-card ${on ? 'is-comparing' : ''}`}>
+        <div className="events-toolbar"><h2 className="section-title">{currentField.label} internship recommendations</h2><button className={`open-toggle ${onlyOpen ? 'on' : ''}`} aria-pressed={onlyOpen} onClick={() => setOnlyOpen(!onlyOpen)}><span className="check-box">{onlyOpen && <Check size={14} />}</span>Only show jobs still hiring</button><span className="sample-label">Each posting is checked against the company’s website · Sample listings</span></div>
+        <div className="events-list">{jobs.filter(j => j.field === field && (!onlyOpen || ['open', 'closing'].includes(j.posting.status))).map(j => { const on = compareIds.includes(j.id); return <article key={j.id} className={`event-card job-card posting-card-${j.posting.status} ${on ? 'is-comparing' : ''}`}>
           <div className="event-date job-icon"><FieldIcon id={j.field} /></div>
-          <div className="event-info"><span className="event-kind">{j.pay}</span><h3>{j.title}</h3><p>{j.org}</p><div className="event-meta"><span><MapPin size={14} />{j.location}</span><span><Clock3 size={14} />{j.schedule}</span></div></div>
+          <div className="event-info"><div className="job-tags"><PostingBadge job={j} /><span className="event-kind">{j.pay}</span></div><h3>{j.title}</h3><p>{j.org}</p><div className="event-meta"><span><MapPin size={14} />{j.location}</span><span><Clock3 size={14} />{j.schedule}</span></div></div>
           <div className="event-actions"><button className={`compare-toggle ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => toggleCompare(j.id)}><span className="check-box">{on && <Check size={14} />}</span>Compare</button><button className="text-button" onClick={() => setJob(j)}>Details <Plus size={16} /></button></div>
         </article>; })}</div>
         <p className="small-note list-note">To apply, search for roles like these on Handshake or visit Career Services.</p>
@@ -329,6 +300,7 @@ function App() {
           <tr><th scope="row">Field</th>{compareJobs.map(j => <td key={j.id}>{fieldLabel(j.field)}</td>)}</tr>
           <tr><th scope="row">Location</th>{compareJobs.map(j => <td key={j.id}>{j.location}</td>)}</tr>
           <tr><th scope="row">Schedule</th>{compareJobs.map(j => <td key={j.id}>{j.schedule}</td>)}</tr>
+          <tr><th scope="row">Posting status</th>{compareJobs.map(j => <td key={j.id}><PostingBadge job={j} /></td>)}</tr>
           <tr><th scope="row">Pay</th>{compareJobs.map(j => <td key={j.id}><span className={`pay-tag ${j.pay === 'Paid' ? 'paid' : ''}`}>{j.pay}</span></td>)}</tr>
           <tr><th scope="row">What you’d do</th>{compareJobs.map(j => <td key={j.id}><ul>{j.tasks.map(t => <li key={t}>{t}</li>)}</ul></td>)}</tr>
           <tr><th scope="row">Helpful skills</th>{compareJobs.map(j => <td key={j.id}><div className="skill-chips">{j.skills.map(s => <span key={s}>{s}</span>)}</div></td>)}</tr>
@@ -436,7 +408,7 @@ function App() {
 
     {listening && <div className="modal-backdrop" onClick={() => setListening(false)}><section className="voice-dialog" role="dialog" aria-modal="true" aria-labelledby="voice-title" ref={dialogRef} onClick={e => e.stopPropagation()}><button className="icon-button modal-close" aria-label="Close" onClick={() => setListening(false)}><X size={21} /></button><h2 id="voice-title">What would you like to ask?</h2><p>Select a phrase to continue.</p><div className="voice-prompts">{voicePrompts.map(p => <button key={p.text} onClick={() => go(p.to, p)}><MessageCircle size={16} />{p.text}<Plus size={15} /></button>)}</div><span className="small-note">Prototype mode · Tap a prompt to simulate speaking</span></section></div>}
 
-    {job && <div className="modal-backdrop" onClick={() => setJob(null)}><section className="event-dialog" role="dialog" aria-modal="true" aria-labelledby="job-title" ref={dialogRef} onClick={e => e.stopPropagation()}><button className="icon-button modal-close" aria-label="Close internship details" onClick={() => setJob(null)}><X size={21} /></button><div className="event-date job-icon"><FieldIcon id={job.field} /></div><span className="eyebrow">{fieldLabel(job.field).toUpperCase()} INTERNSHIP</span><h2 id="job-title">{job.title}</h2><p className="event-dialog-subtitle">{job.org}</p><div className="event-dialog-meta"><span><MapPin size={18} />{job.location}</span><span><Clock3 size={18} />{job.schedule}</span><span><DollarSign size={18} />{job.pay}</span></div><p>{job.summary}</p><h3 className="dialog-subhead">What you’d do</h3><ul className="dialog-list">{job.tasks.map(t => <li key={t}><Check size={15} />{t}</li>)}</ul><h3 className="dialog-subhead">Helpful skills</h3><div className="skill-chips">{job.skills.map(s => <span key={s}>{s}</span>)}</div><button className={`secondary-button dialog-compare ${compareIds.includes(job.id) ? 'on' : ''}`} onClick={() => toggleCompare(job.id)}>{compareIds.includes(job.id) ? <><Check size={17} />Added to compare</> : <><Plus size={17} />Add to compare</>}</button><div className="qr-block"><QRCode value={jobLink(job)} label={`QR code to find the ${job.title} posting`} /><div><strong>Find this posting on your phone</strong><p>{job.postingUrl ? 'Scan to open the job posting and apply.' : 'Scan to search for this role on Handshake. Sign in with your MSU account to apply.'}</p></div></div><div className="apply-note"><strong>Need help applying?</strong><p>Career Services in the Student Services Building, Room 113 can review your resume and application.</p></div><span className="small-note">Sample listing for this prototype.</span></section></div>}
+    {job && <div className="modal-backdrop" onClick={() => setJob(null)}><section className="event-dialog" role="dialog" aria-modal="true" aria-labelledby="job-title" ref={dialogRef} onClick={e => e.stopPropagation()}><button className="icon-button modal-close" aria-label="Close internship details" onClick={() => setJob(null)}><X size={21} /></button><div className="event-date job-icon"><FieldIcon id={job.field} /></div><span className="eyebrow">{fieldLabel(job.field).toUpperCase()} INTERNSHIP</span><h2 id="job-title">{job.title}</h2><p className="event-dialog-subtitle">{job.org}</p><div className={`posting-banner posting-${job.posting.status}`}><PostingBadge job={job} /><p>{postingStatus[job.posting.status].detail(job)}</p></div><div className="event-dialog-meta"><span><MapPin size={18} />{job.location}</span><span><Clock3 size={18} />{job.schedule}</span><span><DollarSign size={18} />{job.pay}</span></div><p>{job.summary}</p><h3 className="dialog-subhead">What you’d do</h3><ul className="dialog-list">{job.tasks.map(t => <li key={t}><Check size={15} />{t}</li>)}</ul><h3 className="dialog-subhead">Helpful skills</h3><div className="skill-chips">{job.skills.map(s => <span key={s}>{s}</span>)}</div><button className={`secondary-button dialog-compare ${compareIds.includes(job.id) ? 'on' : ''}`} onClick={() => toggleCompare(job.id)}>{compareIds.includes(job.id) ? <><Check size={17} />Added to compare</> : <><Plus size={17} />Add to compare</>}</button><div className="qr-block"><QRCode value={jobLink(job)} label={`QR code to find the ${job.title} posting`} /><div><strong>Find this posting on your phone</strong><p>{job.postingUrl ? 'Scan to open the job posting and apply.' : 'Scan to search for this role on Handshake. Sign in with your MSU account to apply.'}</p></div></div><div className="apply-note"><strong>Need help applying?</strong><p>Career Services in the Student Services Building, Room 113 can review your resume and application.</p></div><span className="small-note">Sample listing for this prototype.</span></section></div>}
 
     {event && <div className="modal-backdrop" onClick={() => setEvent(null)}><section className="event-dialog" role="dialog" aria-modal="true" aria-labelledby="event-title" ref={dialogRef} onClick={e => e.stopPropagation()}><button className="icon-button modal-close" aria-label="Close event details" onClick={() => setEvent(null)}><X size={21} /></button><div className={`event-date ${event.color}`}><span>{event.month}</span><strong>{event.day}</strong></div><span className="eyebrow">{event.label.toUpperCase()}</span><h2 id="event-title">{event.title}</h2><p className="event-dialog-subtitle">{event.subtitle}</p><div className="event-dialog-meta"><span><MapPin size={18} />{event.location}</span><span className="event-address">{event.address}, East Lansing</span><span><Clock3 size={18} />{event.time}</span><a className="location-link" href={event.locationUrl} target="_blank" rel="noopener noreferrer">Location information</a></div><p>{event.description}</p>
       <div className="qr-block"><QRCode value={calendarLink(event)} label={`QR code to add ${event.title} to your calendar`} /><div><strong>Add it to your phone</strong><p>Scan with your phone’s camera to add this event to your calendar.</p></div></div>
@@ -448,8 +420,7 @@ function App() {
       <div className="qr-block"><QRCode value={ALUMNI_LINK} label="QR code to find MSU alumni on LinkedIn" /><div><strong>Find real MSU alumni</strong><p>Scan to search MSU alumni on LinkedIn by field, company, or major.</p></div></div>
       <span className="small-note">Sample profile for this prototype. Not a real person.</span></section></div>}
 
-    {demoOpen && <div className="modal-backdrop demo-backdrop" onClick={() => setDemoOpen(false)}><section className="demo-panel" role="dialog" aria-modal="true" aria-labelledby="demo-title" ref={dialogRef} onClick={e => e.stopPropagation()}><div className="demo-heading"><h2 id="demo-title">Test controls</h2><button className="icon-button" aria-label="Close test controls" onClick={() => setDemoOpen(false)}><X size={20} /></button></div><p>Simulate a visitor or a spoken request.</p><button className="demo-action" onClick={() => go('welcome')}><Users size={19} /><span>Someone walks up<small>Show the start screen</small></span><ChevronRight size={16} /></button><button className="demo-action" onClick={() => go('home')}><MessageCircle size={19} /><span>“Hello”<small>Start the conversation</small></span><ChevronRight size={16} /></button><div className="demo-shortcuts"><button onClick={() => go('jobs', { field: 'healthcare' })}><HeartPulse size={17} />Healthcare jobs</button><button onClick={() => go('mock')}><Mic size={17} />Interview practice</button><button onClick={() => go('help', { tab: 'interview' })}><Lightbulb size={17} />Question bank</button><button onClick={() => go('resume')}><FileText size={17} />Resume</button><button onClick={() => go('alumni')}><GraduationCap size={17} />Alumni</button><button onClick={() => go('calendar')}><CalendarDays size={17} />Calendar</button></div><div className="demo-settings"><button onClick={() => { setAway(!away); go('welcome'); }}><span className={`status-dot status-${away ? 'available' : 'away'}`} aria-hidden="true" />{away ? 'Set status to Available' : 'Set status to Be right back'}</button><button onClick={() => { go('welcome'); setInterviewStep(-1); notify('Demo restarted.'); }}><RotateCcw size={17} />Restart demo</button></div><span className="small-note">No microphone needed. All conversations are simulated. Robot voice is off (SOUND_ON in src/main.jsx).</span></section></div>}
-    {idleLeft !== null && <div className="modal-backdrop idle-backdrop"><section className="voice-dialog idle-dialog" role="alertdialog" aria-modal="true" aria-labelledby="idle-title"><h2 id="idle-title">Still there? 👀</h2><p>I’ll reset for the next person in <strong>{idleLeft}</strong> seconds.</p><button className="primary-button" autoFocus onClick={() => { lastTap.current = Date.now(); setIdleLeft(null); }}>I’m still here!</button></section></div>}
+    {demoOpen && <div className="modal-backdrop demo-backdrop" onClick={() => setDemoOpen(false)}><section className="demo-panel" role="dialog" aria-modal="true" aria-labelledby="demo-title" ref={dialogRef} onClick={e => e.stopPropagation()}><div className="demo-heading"><h2 id="demo-title">Test controls</h2><button className="icon-button" aria-label="Close test controls" onClick={() => setDemoOpen(false)}><X size={20} /></button></div><p>Simulate a visitor or a spoken request.</p><button className="demo-action" onClick={() => go('welcome')}><Users size={19} /><span>Someone walks up<small>Show the start screen</small></span><ChevronRight size={16} /></button><button className="demo-action" onClick={() => go('home')}><MessageCircle size={19} /><span>“Hello”<small>Start the conversation</small></span><ChevronRight size={16} /></button><div className="demo-shortcuts"><button onClick={() => go('jobs', { field: 'healthcare' })}><HeartPulse size={17} />Healthcare jobs</button><button onClick={() => go('mock')}><Mic size={17} />Interview practice</button><button onClick={() => go('help', { tab: 'interview' })}><Lightbulb size={17} />Question bank</button><button onClick={() => go('resume')}><FileText size={17} />Resume</button><button onClick={() => go('alumni')}><GraduationCap size={17} />Alumni</button><button onClick={() => go('calendar')}><CalendarDays size={17} />Calendar</button></div><div className="demo-settings"><button onClick={() => { go('welcome'); setInterviewStep(-1); notify('Demo restarted.'); }}><RotateCcw size={17} />Restart demo</button></div><span className="small-note">No microphone needed. All conversations are simulated. Robot voice is off (SOUND_ON in src/main.jsx).</span></section></div>}
     {toast && <div className="toast" role="status"><Check size={17} />{toast}</div>}
   </div>;
 }
