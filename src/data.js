@@ -2,7 +2,7 @@ import { BriefcaseBusiness, CalendarDays, FileText, FlaskConical, GraduationCap,
 
 export const topics = [
   { id: 'jobs', title: 'Find jobs', description: 'Internship recommendations you can compare.', Icon: Search },
-  { id: 'mock', title: 'Practice with me', description: 'I’ll ask you interview questions out loud.', Icon: MessageCircle },
+  { id: 'mock', title: 'Practice with me', description: 'Answer interview questions with a timer.', Icon: MessageCircle },
   { id: 'help', title: 'Application help', description: 'Resume help and an interview question bank.', Icon: FileText },
   { id: 'alumni', title: 'Alumni finder', description: 'Meet MSU alumni with paths like yours.', Icon: GraduationCap },
   { id: 'resources', title: 'Career resources', description: 'Career Services, events, and a calendar.', Icon: BriefcaseBusiness },
@@ -127,7 +127,7 @@ export const ALUMNI_LINK = 'https://www.linkedin.com/school/michigan-state-unive
 
 export const voicePrompts = [
   { text: '“Can you find internships in healthcare?”', to: 'jobs', field: 'healthcare' },
-  { text: '“Can you practice an interview with me?”', to: 'mock' },
+  { text: '“Can I practice for an interview?”', to: 'mock' },
   { text: '“Can you help with my resume?”', to: 'resume' },
   { text: '“Find alumni in my field”', to: 'alumni' },
   { text: '“When are the career events?”', to: 'calendar' },

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bookmark, Building2, BriefcaseBusiness, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, DollarSign, Download, Expand, ExternalLink, FileText, GraduationCap, HeartPulse, Keyboard, Lightbulb, MapPin, MessageCircle, Mic, Minimize, Plus, Repeat, RotateCcw, Settings2, Sparkles, Users, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, Bookmark, Building2, BriefcaseBusiness, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, DollarSign, Download, Expand, ExternalLink, FileText, GraduationCap, HeartPulse, House, Keyboard, Lightbulb, MapPin, MessageCircle, Mic, Minimize, Plus, Repeat, RotateCcw, Settings2, Sparkles, Users, X } from 'lucide-react';
 import { alumni, ALUMNI_LINK, bankCategories, calendarLink, eventFilters, events, fields, jobs, matchQuestions, questionBank, questions, resumeTips, topics, voicePrompts } from './data.js';
 import QRCode from './QRCode.jsx';
 import './styles.css';
@@ -9,6 +9,8 @@ const screens = ['home', 'jobs', 'compare', 'help', 'mock', 'interview', 'resume
 const MOCK_SECONDS = 60;
 const MOCK_LENGTH = 3;
 const CAL_YEAR = 2026, CAL_MONTH = 11; // December 2026 (months are 0-based)
+// Robot voice (text-to-speech). Off for the silent prototype; set to true when the robot has sound.
+const SOUND_ON = false;
 
 function robotLine(screen, field) {
   return {
@@ -32,7 +34,7 @@ const initials = name => name.split(' ').map(p => p[0]).join('');
 const fieldLabel = id => fields.find(f => f.id === id)?.label || '';
 function FieldIcon({ id, size = 30 }) { const F = fields.find(f => f.id === id)?.Icon || BriefcaseBusiness; return <F size={size} strokeWidth={1.6} />; }
 
-// Sound-wave bars that move while the robot's head is speaking.
+// Sound-wave bars that move while the robot is speaking (only shown when SOUND_ON).
 function VoiceWave({ active }) {
   return <div className={`voice-wave ${active ? 'on' : ''}`} aria-hidden="true">{[0, 1, 2, 3, 4].map(i => <span key={i} />)}</div>;
 }
@@ -42,7 +44,7 @@ function RobotSays({ text, as: Tag = 'p' }) {
 }
 
 function PageTop({ title, line, onBack, backLabel = 'Back to home' }) {
-  return <><button className="back-button" onClick={onBack}><ChevronLeft size={18} />{backLabel}</button><h1 className="page-title">{title}</h1><RobotSays text={line} /></>;
+  return <><button className="back-button" onClick={onBack}><ArrowLeft size={22} strokeWidth={2.2} />{backLabel}</button><h1 className="page-title">{title}</h1><RobotSays text={line} /></>;
 }
 
 function LaunchCard({ Icon, title, text, onClick }) {
@@ -74,17 +76,16 @@ function App() {
   const [mockStep, setMockStep] = useState(0);
   const [mockPhase, setMockPhase] = useState('answer');
   const [timeLeft, setTimeLeft] = useState(MOCK_SECONDS);
-  const [talking, setTalking] = useState(false);
   const [alumniTab, setAlumniTab] = useState('match');
   const [matchStep, setMatchStep] = useState(0);
   const [matchAnswers, setMatchAnswers] = useState({});
   const [alumniFilter, setAlumniFilter] = useState('all');
   const [demoOpen, setDemoOpen] = useState(false);
   const [listening, setListening] = useState(false);
-  const [sound, setSound] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [toast, setToast] = useState('');
   const toastTimer = useRef();
+  const [talking, setTalking] = useState(false);
   const talkTimer = useRef();
   const talkToken = useRef(0);
   const lastField = useRef(null);
@@ -113,7 +114,7 @@ function App() {
     return () => { cancelAnimationFrame(frame); document.removeEventListener('keydown', trap); dialogTrigger.current?.focus(); };
   }, [job, event, person, listening, demoOpen]);
 
-  // Robot interviewer countdown. It pauses while the robot is talking.
+  // Interview practice countdown. It pauses while the robot is talking.
   useEffect(() => {
     if (screen !== 'mock' || !mockCat || mockPhase !== 'answer' || talking) return;
     if (timeLeft <= 0) { finishAnswer(true); return; }
@@ -122,15 +123,14 @@ function App() {
   }, [screen, mockCat, mockPhase, talking, timeLeft]);
 
   function notify(message) { setToast(message); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(''), 3500); }
-  function speak(text) { if (sound && text && 'speechSynthesis' in window) { window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(text); utterance.rate = 0.95; window.speechSynthesis.speak(utterance); } }
-  // The robot interviewer always talks, even when spoken responses are off.
-  function robotSpeak(text) {
+  // Speaks a line out loud when SOUND_ON is true; does nothing otherwise.
+  function speak(text) {
+    if (!SOUND_ON || !text || !('speechSynthesis' in window)) return;
     const token = ++talkToken.current;
     const done = () => { if (talkToken.current === token) { clearTimeout(talkTimer.current); setTalking(false); } };
     setTalking(true);
     clearTimeout(talkTimer.current);
-    talkTimer.current = setTimeout(done, 1500 + text.length * 75);
-    if (!('speechSynthesis' in window)) return;
+    talkTimer.current = setTimeout(done, 1500 + text.length * 75); // fallback if the browser never reports the end
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text); u.rate = 0.95; u.onend = done; u.onerror = done;
     window.speechSynthesis.speak(u);
@@ -139,7 +139,7 @@ function App() {
 
   function go(to, { field: nextField = null, tab = 'resume' } = {}) {
     if (screen === 'jobs') lastField.current = field;
-    if (screen === 'mock') stopTalking();
+    stopTalking();
     setScreen(to); setField(nextField); setHelpTab(tab); setFlipped([]); setEventFilter('All events');
     setJob(null); setEvent(null); setPerson(null); setListening(false); setDemoOpen(false);
     if (to === 'welcome') { setCompareIds([]); }
@@ -167,13 +167,13 @@ function App() {
   function startMock(cat) {
     const qs = shuffle(questionBank.filter(q => q.cat === cat)).slice(0, MOCK_LENGTH);
     setMockCat(cat); setMockQs(qs); setMockStep(0); setMockPhase('answer'); setTimeLeft(MOCK_SECONDS);
-    robotSpeak(`Great, let’s begin. ${qs[0].q}`);
+    speak(`Great, let’s begin. ${qs[0].q}`);
   }
-  function finishAnswer(timeUp = false) { setMockPhase('tip'); robotSpeak(`${timeUp ? 'Time’s up!' : 'Nice work!'} Here’s a tip. ${mockQs[mockStep].tip}`); }
+  function finishAnswer(timeUp = false) { setMockPhase('tip'); speak(`${timeUp ? 'Time’s up!' : 'Nice work!'} Here’s a tip. ${mockQs[mockStep].tip}`); }
   function nextMock() {
     const next = mockStep + 1;
-    if (next < mockQs.length) { setMockStep(next); setMockPhase('answer'); setTimeLeft(MOCK_SECONDS); robotSpeak(mockQs[next].q); }
-    else { setMockPhase('done'); robotSpeak('Great job! You finished the practice interview.'); }
+    if (next < mockQs.length) { setMockStep(next); setMockPhase('answer'); setTimeLeft(MOCK_SECONDS); speak(mockQs[next].q); }
+    else { setMockPhase('done'); speak('Great job! You finished the practice interview.'); }
   }
 
   // Alumni matching: simple rules that score shared field, interests, and starting point.
@@ -249,7 +249,7 @@ function App() {
   return <div className={`app screen-${screen} ${mockLive ? 'screen-mock-live' : ''}`}>
     <header className="site-header">
       <button className="brand" aria-label="Back to start screen" onClick={() => go('welcome')}><span className="university-name">MICHIGAN STATE<span>UNIVERSITY</span></span></button>
-      <div className="header-actions">{!isWelcome && !mockLive && <button className="saved-button" onClick={() => go('saved')}><Bookmark size={18} /><span>My plans</span>{saved.length > 0 && <b>{saved.length}</b>}</button>}<button className="icon-button fullscreen-button" aria-label={fullscreen ? 'Exit full screen' : 'Enter full screen'} title={fullscreen ? 'Exit full screen' : 'Enter full screen'} onClick={toggleFullscreen}>{fullscreen ? <Minimize size={21} /> : <Expand size={21} />}</button></div>
+      <div className="header-actions">{!isWelcome && screen !== 'home' && !mockLive && <button className="home-button" onClick={() => go('home')}><House size={20} /><span>Home</span></button>}{!isWelcome && !mockLive && <button className="saved-button" onClick={() => go('saved')}><Bookmark size={18} /><span>My plans</span>{saved.length > 0 && <b>{saved.length}</b>}</button>}<button className="icon-button fullscreen-button" aria-label={fullscreen ? 'Exit full screen' : 'Enter full screen'} title={fullscreen ? 'Exit full screen' : 'Enter full screen'} onClick={toggleFullscreen}>{fullscreen ? <Minimize size={21} /> : <Expand size={21} />}</button></div>
     </header>
 
     {isWelcome && <main className="welcome-main">
@@ -301,7 +301,7 @@ function App() {
         <div className="tips-grid">{resumeTips.map((tip, i) => <article key={tip.title} className="tip-card"><span className="tip-number">{i + 1}</span><h3>{tip.title}</h3><p>{tip.text}</p>{tip.before && <div className="before-after"><div><small>Before</small>{tip.before}</div><div className="after"><small>After</small>{tip.after}</div></div>}</article>)}</div>
       </> : <>
         <div className="launch-row">
-          <LaunchCard Icon={MessageCircle} title="Practice with the robot" text="I’ll ask questions out loud. You answer out loud." onClick={() => go('mock')} />
+          <LaunchCard Icon={MessageCircle} title="Practice with the robot" text="Answer questions out loud with a 60-second timer." onClick={() => go('mock')} />
           <LaunchCard Icon={Keyboard} title="Type your answers" text={`Answer ${questions.length} questions and get feedback.`} onClick={() => go('interview')} />
         </div>
         <h2 className="section-title bank-title">Question bank</h2>
@@ -315,18 +315,18 @@ function App() {
 
     {screen === 'mock' && !mockCat && <main className="detail-main page-enter">
       <PageTop title="Practice with the robot" line={robotLine('mock')} onBack={() => go('home')} />
-      <section className="setup-card mock-setup"><h2>What should I ask you about?</h2><p className="small-note">I’ll ask {MOCK_LENGTH} questions out loud. Answer out loud, like a real interview. You’ll have {MOCK_SECONDS} seconds for each one.</p>
+      <section className="setup-card mock-setup"><h2>Pick a topic</h2><p className="small-note">You’ll get {MOCK_LENGTH} questions. Answer each one out loud, like a real interview, within {MOCK_SECONDS} seconds.</p>
         <div className="mock-topics">{bankCategories.filter(c => !c.noMock).map(c => <button key={c.id} className="interview-option" onClick={() => startMock(c.id)}><span>{['healthcare', 'business', 'tech'].includes(c.id) ? <FieldIcon id={c.id} size={22} /> : c.id === 'about' ? <Users size={22} /> : <MessageCircle size={22} />}</span><strong>{c.label}</strong><ChevronRight size={18} className="push-right" /></button>)}</div>
       </section>
     </main>}
 
     {mockLive && <main className={`mock-main phase-${mockPhase}`}>
       <div className="mock-top"><span>{mockPhase === 'done' ? `${mockCatLabel} · Complete` : `${mockCatLabel} · Question ${mockStep + 1} of ${mockQs.length}`}</span><button className="mock-exit" onClick={() => go('home')}><X size={16} />End practice</button></div>
-      <div className="mock-speaking"><VoiceWave active={talking} /><span>{talking ? 'Speaking…' : mockPhase === 'answer' ? 'Your turn to answer' : ''}</span></div>
+      {SOUND_ON && <div className="mock-speaking"><VoiceWave active={talking} /><span>{talking ? 'Speaking…' : mockPhase === 'answer' ? 'Your turn to answer' : ''}</span></div>}
       {mockPhase === 'answer' && <>
         <p className="mock-caption" aria-live="polite">{mockQ.q}</p>
-        <div className="mock-timer"><div className="mock-timer-track"><span style={{ width: `${(timeLeft / MOCK_SECONDS) * 100}%` }} /></div><span>{talking ? 'Listen to the question…' : `Answer out loud · 0:${String(timeLeft).padStart(2, '0')}`}</span></div>
-        <div className="mock-buttons"><button className="mock-secondary" onClick={() => robotSpeak(mockQ.q)}><Repeat size={18} />Repeat question</button><button className="mock-primary" onClick={() => finishAnswer()}><Check size={18} />I’m done</button></div>
+        <div className="mock-timer"><div className="mock-timer-track"><span style={{ width: `${(timeLeft / MOCK_SECONDS) * 100}%` }} /></div><span>{talking ? 'Listen to the question…' : <>Answer out loud · {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</>}</span></div>
+        <div className="mock-buttons">{SOUND_ON ? <button className="mock-secondary" onClick={() => speak(mockQ.q)}><Repeat size={18} />Repeat question</button> : <button className="mock-secondary" onClick={() => setTimeLeft(MOCK_SECONDS)}><RotateCcw size={18} />Restart timer</button>}<button className="mock-primary" onClick={() => finishAnswer()}><Check size={18} />I’m done</button></div>
       </>}
       {mockPhase === 'tip' && <section className="mock-card"><span className="eyebrow">TIP</span><p className="mock-tip">{mockQ.tip}</p><details><summary>See a sample answer</summary><p>{mockQ.sample}</p></details><button className="primary-button" onClick={nextMock}>{mockStep === mockQs.length - 1 ? 'Finish practice' : 'Next question'} <ChevronRight size={18} /></button></section>}
       {mockPhase === 'done' && <section className="mock-card done"><h2>Great job!</h2><p>You answered {mockQs.length} interview questions out loud. For real feedback, book a mock interview with Career Services.</p><div className="button-row"><button className="secondary-button" onClick={() => startMock(mockCat)}><RotateCcw size={16} />Practice again</button><button className="secondary-button" onClick={() => go('mock')}>New topic</button><button className="primary-button" onClick={() => go('home')}>Back to home</button></div></section>}
@@ -404,7 +404,7 @@ function App() {
       <div className="qr-block"><QRCode value={ALUMNI_LINK} label="QR code to find MSU alumni on LinkedIn" /><div><strong>Find real MSU alumni</strong><p>Scan to search MSU alumni on LinkedIn by field, company, or major.</p></div></div>
       <span className="small-note">Sample profile for this prototype. Not a real person.</span></section></div>}
 
-    {demoOpen && <div className="modal-backdrop demo-backdrop" onClick={() => setDemoOpen(false)}><section className="demo-panel" role="dialog" aria-modal="true" aria-labelledby="demo-title" ref={dialogRef} onClick={e => e.stopPropagation()}><div className="demo-heading"><h2 id="demo-title">Test controls</h2><button className="icon-button" aria-label="Close test controls" onClick={() => setDemoOpen(false)}><X size={20} /></button></div><p>Simulate a visitor or a spoken request.</p><button className="demo-action" onClick={() => go('welcome')}><Users size={19} /><span>Someone walks up<small>Show the start screen</small></span><ChevronRight size={16} /></button><button className="demo-action" onClick={() => go('home')}><MessageCircle size={19} /><span>“Hello”<small>Start the conversation</small></span><ChevronRight size={16} /></button><div className="demo-shortcuts"><button onClick={() => go('jobs', { field: 'healthcare' })}><HeartPulse size={17} />Healthcare jobs</button><button onClick={() => go('mock')}><Mic size={17} />Robot interview</button><button onClick={() => go('help', { tab: 'interview' })}><Lightbulb size={17} />Question bank</button><button onClick={() => go('resume')}><FileText size={17} />Resume</button><button onClick={() => go('alumni')}><GraduationCap size={17} />Alumni</button><button onClick={() => go('calendar')}><CalendarDays size={17} />Calendar</button></div><div className="demo-settings"><button role="switch" aria-checked={sound} onClick={() => { setSound(!sound); if (sound && 'speechSynthesis' in window) window.speechSynthesis.cancel(); }}>{sound ? <Volume2 size={18} /> : <VolumeX size={18} />} Spoken responses <span className={`toggle ${sound ? 'on' : ''}`} aria-hidden="true"><i /></span></button><button onClick={() => { go('welcome'); setInterviewStep(-1); notify('Demo restarted.'); }}><RotateCcw size={17} />Restart demo</button></div><span className="small-note">No microphone needed. The robot interviewer always speaks out loud.</span></section></div>}
+    {demoOpen && <div className="modal-backdrop demo-backdrop" onClick={() => setDemoOpen(false)}><section className="demo-panel" role="dialog" aria-modal="true" aria-labelledby="demo-title" ref={dialogRef} onClick={e => e.stopPropagation()}><div className="demo-heading"><h2 id="demo-title">Test controls</h2><button className="icon-button" aria-label="Close test controls" onClick={() => setDemoOpen(false)}><X size={20} /></button></div><p>Simulate a visitor or a spoken request.</p><button className="demo-action" onClick={() => go('welcome')}><Users size={19} /><span>Someone walks up<small>Show the start screen</small></span><ChevronRight size={16} /></button><button className="demo-action" onClick={() => go('home')}><MessageCircle size={19} /><span>“Hello”<small>Start the conversation</small></span><ChevronRight size={16} /></button><div className="demo-shortcuts"><button onClick={() => go('jobs', { field: 'healthcare' })}><HeartPulse size={17} />Healthcare jobs</button><button onClick={() => go('mock')}><Mic size={17} />Interview practice</button><button onClick={() => go('help', { tab: 'interview' })}><Lightbulb size={17} />Question bank</button><button onClick={() => go('resume')}><FileText size={17} />Resume</button><button onClick={() => go('alumni')}><GraduationCap size={17} />Alumni</button><button onClick={() => go('calendar')}><CalendarDays size={17} />Calendar</button></div><div className="demo-settings"><button onClick={() => { go('welcome'); setInterviewStep(-1); notify('Demo restarted.'); }}><RotateCcw size={17} />Restart demo</button></div><span className="small-note">No microphone needed. All conversations are simulated. Robot voice is off (SOUND_ON in src/main.jsx).</span></section></div>}
     {toast && <div className="toast" role="status"><Check size={17} />{toast}</div>}
   </div>;
 }

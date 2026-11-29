@@ -9,21 +9,21 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed in your terminal. On a tablet on the same Wi-Fi, use the network URL. The expand button in the header requests browser full screen where supported.
+Open the local URL printed in your terminal (opening `index.html` directly shows a blank page). The layout is sized for a 16:10 tablet (2800 × 1752, about 1280 × 800 in the browser). On a tablet on the same Wi-Fi, use the network URL. The expand button in the header requests browser full screen where supported.
 
 ## Try the prototype
 
 - The tablet sits on the robot's body (the robot has its own head), so the screen has no face. Tap the start screen, then one of six options.
 - **Find jobs:** pick a field to see sample internships. Tap **Compare** on 2–3 of them to see them side by side.
-- **Practice with me:** the robot asks interview questions out loud (sound-wave bars move while it talks), gives you 60 seconds to answer out loud, then shows a tip.
+- **Practice with me:** pick a topic, then answer 3 interview questions out loud with a 60-second timer. A tip and sample answer follow each one.
 - **Application help:** resume tips and a resume builder (download a .txt draft); an interview question bank by category, plus typed interview practice.
 - **Alumni finder:** answer three tap questions to get matched with sample alumni (simple rules, not AI), or browse by field. Profiles include a QR code to MSU alumni on LinkedIn.
 - **Career resources:** Career Services, Handshake, career events, and a December calendar. Each event has a QR code that adds it to your phone's calendar.
 - **Campus events** and **My plans** (bookmarked events, saved in this browser's local storage).
-- **Tap to talk** offers simulated spoken prompts. **Test controls** jump to any feature, toggle spoken responses, or restart.
+- **Tap to talk** offers simulated spoken prompts. **Test controls** jump to any feature or restart.
 - Jump straight to a screen with the URL, for example `?screen=jobs&field=healthcare`, `?screen=compare&compare=h1,h2`, or `?screen=help&tab=interview`.
 
-Internship listings and alumni profiles are made-up sample content. Events are sample content at real, verified MSU venues; dates and times are examples. Speech uses the browser's built-in text-to-speech. Content lives in `src/data.js`.
+Internship listings and alumni profiles are made-up sample content. Events are sample content at real, verified MSU venues; dates and times are examples. The prototype is silent. To give the robot a voice later, set `SOUND_ON = true` at the top of `src/main.jsx`: the robot then reads its lines and interview questions aloud using the device's text-to-speech. Content lives in `src/data.js`.
 
 ## Production build
 
