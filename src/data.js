@@ -1,12 +1,12 @@
 import { BriefcaseBusiness, CalendarDays, FileText, FlaskConical, GraduationCap, HeartPulse, Laptop, Megaphone, MessageCircle, Search } from 'lucide-react';
 
 export const topics = [
-  { id: 'jobs', title: 'Find jobs', description: 'Internship recommendations you can compare.', Icon: Search },
-  { id: 'mock', title: 'Practice with me', description: 'Answer interview questions with a timer.', Icon: MessageCircle },
-  { id: 'help', title: 'Application help', description: 'Resume help and an interview question bank.', Icon: FileText },
-  { id: 'alumni', title: 'Alumni finder', description: 'Meet MSU alumni with paths like yours.', Icon: GraduationCap },
-  { id: 'resources', title: 'Career resources', description: 'Career Services, events, and a calendar.', Icon: BriefcaseBusiness },
-  { id: 'campus', title: 'Campus events', description: 'See events and activities at MSU.', Icon: CalendarDays },
+  { id: 'jobs', title: 'Find an internship', description: 'Tap a field and I’ll show you some options.', Icon: Search, tone: 'kelly' },
+  { id: 'mock', title: 'Practice interviewing', description: 'Warm up with real questions and a timer.', Icon: MessageCircle, tone: 'excellence' },
+  { id: 'help', title: 'Resume & interview tips', description: 'Polish your resume and prep your answers.', Icon: FileText, tone: 'lime' },
+  { id: 'alumni', title: 'Meet alumni', description: 'See how Spartans like you got started.', Icon: GraduationCap, tone: 'refresh' },
+  { id: 'resources', title: 'Get career help', description: 'Career Services, events, and a calendar.', Icon: BriefcaseBusiness, tone: 'kelly' },
+  { id: 'campus', title: 'Fun on campus', description: 'Clubs, wellness, and things to do at MSU.', Icon: CalendarDays, tone: 'excellence' },
 ];
 
 export const fields = [
@@ -121,6 +121,12 @@ export function calendarLink(e) {
   const d = e.date.replaceAll('-', '');
   const params = new URLSearchParams({ action: 'TEMPLATE', text: e.title, dates: `${d}T${e.start}00/${d}T${e.end}00`, ctz: 'America/Detroit', location: `${e.location}, ${e.address}, East Lansing, MI`, details: 'Sample event from the MSU Career Assistant prototype.' });
   return `https://calendar.google.com/calendar/render?${params}`;
+}
+
+// Where an internship's QR code points. Add a real posting link to a job as `postingUrl`;
+// until then, the QR code searches MSU's Handshake for that role title.
+export function jobLink(job) {
+  return job.postingUrl || `https://msu.joinhandshake.com/stu/postings?query=${encodeURIComponent(job.title)}`;
 }
 
 export const ALUMNI_LINK = 'https://www.linkedin.com/school/michigan-state-university/people/';

@@ -1,5 +1,5 @@
 :root {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: 'Nunito', Arial, Helvetica, sans-serif;
   color: var(--spartan);
   background: var(--white);
   font-synthesis: none;
@@ -25,6 +25,7 @@
   --kelly-100: #E0F0E1;
   --excellence-100: #E2F3ED;
   --lime-100: #EFF7E0;
+  --refresh-100: #E0F1E7;
   /* Aliases used throughout the stylesheet. */
   --green: var(--spartan);
   --ink: var(--spartan);
@@ -580,3 +581,110 @@ input:focus, textarea:focus { outline: 2px solid var(--excellence); outline-offs
 .voice-wave.on span:nth-child(4) { animation-delay: -.2s; }
 .voice-wave.on span:nth-child(5) { animation-delay: -.55s; }
 @keyframes wave { 0%, 100% { height: 14px; } 50% { height: 60px; } }
+
+/* ---------- Friendlier look: rounder shapes, soft shadows, color, and motion. ---------- */
+:root { --soft-shadow: 0 1px 3px rgb(24 69 59 / .06), 0 8px 24px rgb(24 69 59 / .08); --lift-shadow: 0 2px 6px rgb(24 69 59 / .08), 0 14px 32px rgb(24 69 59 / .12); --spring: cubic-bezier(.34, 1.56, .64, 1); }
+h1, h2, h3, .event-date strong { font-family: inherit; }
+h1, h2, h3, strong { letter-spacing: -.2px; }
+
+/* 1. Rounder shapes and soft shadows in place of thin borders. */
+.topic-card, .event-card, .tip-card, .bank-card, .alumni-card, .setup-card, .practice-card, .resume-form, .compare-wrap, .match-card { border-radius: 24px; border-color: transparent; box-shadow: var(--soft-shadow); }
+.topic-card, .event-card, .bank-card, .alumni-card, .launch-card, .interview-option, .field-chips button, .compare-toggle { transition: transform .35s var(--spring), box-shadow .25s, background .2s; }
+.topic-card:hover, .bank-card:hover, .alumni-card:hover { border-color: transparent; box-shadow: var(--lift-shadow); transform: translateY(-3px); }
+.launch-card { border-radius: 24px; border: 0; }
+.interview-option { border-radius: 18px; }
+.primary-button, .secondary-button, .filter-tabs button, .compare-toggle, .text-button.sample-toggle { border-radius: 999px; }
+.primary-button { box-shadow: 0 6px 16px rgb(24 69 59 / .22); }
+.event-date { border-radius: 20px; }
+.voice-dialog, .event-dialog, .demo-panel { border-radius: 30px; }
+.speech-bubble { border-radius: 28px; }
+input, textarea { border-radius: 16px; }
+.empty-state, .complete-card, .pick-hint { border-radius: 30px; }
+.mock-card { border-radius: 30px; }
+.cal-cell { border-radius: 16px; }
+.qr-block { border-radius: 20px; }
+.resume-preview { border-radius: 24px; }
+.resume-paper { border-radius: 12px; }
+.compare-bar { border-radius: 999px; }
+.event-card.is-comparing { box-shadow: 0 0 0 3px var(--excellence), var(--soft-shadow); }
+.bank-card.open { box-shadow: 0 0 0 2px var(--green-300), var(--soft-shadow); }
+
+/* 4. Color-coded home cards with big round icons. */
+.topic-grid.three .topic-icon { width: 64px; height: 64px; min-width: 64px; border-radius: 22px; }
+.tone-kelly .topic-icon { background: var(--kelly-100); color: var(--kelly); }
+.tone-excellence .topic-icon { background: var(--excellence-100); color: var(--excellence); }
+.tone-lime .topic-icon { background: var(--lime-100); color: var(--spartan); }
+.tone-refresh .topic-icon { background: var(--refresh-100); color: var(--refresh); }
+.topic-grid.three .topic-card h2 { font-size: 21px; font-weight: 800; }
+.topic-grid.three .topic-card p { font-size: 14px; }
+
+/* 5. Illustrations. */
+.illustration { display: block; flex-shrink: 0; }
+.empty-state .illustration, .complete-card .illustration, .mock-card.done .illustration { margin: 0 auto; }
+.pick-hint { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.pick-hint p { font-size: 18px; font-weight: 700; color: var(--spartan); }
+
+/* 6. Bouncy taps, bookmark pop, and confetti. */
+.topic-card:active:not(:disabled), .event-card:active, .bank-card:active, .alumni-card:active, .launch-card:active, .interview-option:active, .field-chips button:active, .compare-toggle:active { transform: scale(.95); transition-duration: .1s; }
+.primary-button:active:not(:disabled), .secondary-button:active:not(:disabled) { transform: scale(.94); }
+.save-button.is-saved svg, .compare-toggle.on .check-box, .selected .selection-circle { animation: pop .45s var(--spring); }
+@keyframes pop { 0% { transform: scale(.4); } 100% { transform: scale(1); } }
+.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
+.confetti span { position: absolute; top: -20px; display: block; animation: confetti-fall linear forwards; }
+@keyframes confetti-fall { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(105vh) rotate(720deg); opacity: 0; } }
+
+/* 7. Livelier start screen. */
+.welcome-main { position: relative; }
+.face-screen { position: relative; z-index: 1; }
+.floaters { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.floaters span { position: absolute; color: var(--lime); opacity: .28; animation: float 6s ease-in-out infinite; }
+.floaters span:nth-child(even) { color: var(--white); opacity: .16; animation-duration: 7.5s; }
+@keyframes float { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-18px) rotate(6deg); } }
+.welcome-title { font-weight: 800; }
+.welcome-cta { font-weight: 800; }
+
+/* 8. Chat-style speech bubbles with a typing animation. */
+.speech-bubble { min-height: 58px; min-width: 96px; display: flex; align-items: center; font-weight: 800; box-shadow: var(--soft-shadow); background: var(--white); }
+.speech-bubble:before { border-bottom-color: var(--white); filter: drop-shadow(0 -2px 1px rgb(24 69 59 / .05)); }
+.home-intro .speech-bubble { justify-content: center; }
+.bubble-text { display: inline-block; animation: bubble-in .4s var(--spring); }
+@keyframes bubble-in { from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; } }
+.typing-dots { display: inline-flex; gap: 6px; padding: 4px 2px; }
+.typing-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--green-300); animation: typing 1s ease-in-out infinite; }
+.typing-dots i:nth-child(2) { animation-delay: .15s; }
+.typing-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes typing { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-6px); opacity: 1; } }
+.app:not(.screen-welcome):not(.screen-mock-live) { background: var(--green-50); }
+.topic-grid.three .topic-card { min-height: 0; padding: 22px 24px; gap: 12px; }
+.topic-grid.three .topic-icon { width: 56px; height: 56px; min-width: 56px; border-radius: 18px; }
+.home-intro { margin-bottom: 24px; }
+.home-intro .speech-bubble { font-weight: 800; padding: 16px 30px; }
+.talk-button { margin-top: 24px; }
+.event-info h3, .section-title, .tip-card h3, .bank-card h3, .alumni-copy strong, .setup-card h2, .practice-card h2, .empty-state h2, .complete-card h2, .mock-card.done h2, .launch-card strong, .detail-heading h1, .compare-table thead strong { font-weight: 800; }
+
+/* Availability indicator (like an online dot). Status colors are standard, not brand colors. */
+:root { --status-available: #43B581; --status-busy: #E5484D; --status-idle: #F5A623; --status-away: #8E9C97; }
+.status-pill { display: inline-flex; align-items: center; gap: 9px; padding: 7px 14px 7px 10px; border-radius: 999px; background: var(--white); box-shadow: var(--soft-shadow); font-size: 14px; color: var(--spartan); white-space: nowrap; }
+.status-pill strong { font-weight: 800; }
+.status-pill small { display: block; font-size: 13px; opacity: .8; }
+.status-dot { position: relative; display: inline-block; width: 12px; height: 12px; min-width: 12px; border-radius: 50%; background: var(--status-available); }
+.status-available .status-dot, .status-dot.status-available { background: var(--status-available); }
+.status-busy .status-dot { background: var(--status-busy); }
+.status-idle .status-dot { background: var(--status-idle); }
+.status-away .status-dot, .status-dot.status-away { background: var(--status-away); }
+.status-available .status-dot:after, .status-idle .status-dot:after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: ping 1.8s ease-out infinite; }
+@keyframes ping { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(2.6); opacity: 0; } }
+.status-pill.large { padding: 12px 22px 12px 16px; font-size: 18px; text-align: left; background: rgb(255 255 255 / .12); color: var(--white); box-shadow: none; }
+.status-pill.large .status-dot { width: 16px; height: 16px; min-width: 16px; }
+.site-header .status-pill { margin-right: auto; margin-left: 24px; }
+.screen-mock-live .status-pill { background: rgb(255 255 255 / .12); color: var(--white); box-shadow: none; }
+.away-screen { cursor: default; }
+.welcome-sub { font-size: 20px; line-height: 1.5; max-width: 640px; opacity: .85; }
+.idle-dialog { gap: 6px; }
+.idle-dialog h2 { margin-top: 14px; }
+.idle-dialog strong { font-weight: 800; }
+.idle-dialog .primary-button { margin-top: 6px; min-width: 220px; }
+.demo-settings .status-dot { margin: 0 4px; }
+@media (max-width: 700px) { .site-header .status-pill { margin-left: 10px; font-size: 12px; padding: 6px 10px 6px 8px; } }
+@media (max-width: 450px) { .site-header .status-pill strong { display: none; } }
+.idle-dialog h2 { font-weight: 800; margin-top: 0; }
