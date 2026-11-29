@@ -129,7 +129,7 @@ export function calendarLink(e) {
 export const postingStatus = {
   open: { label: 'Actively hiring', detail: j => `Verified open on the company’s careers page ${j.posting.checked}.` },
   closing: { label: 'Closing soon', detail: j => `Still open, but applications close ${j.posting.deadline}. Checked ${j.posting.checked}.` },
-  filled: { label: 'Likely filled', detail: j => `This job was taken down from the company’s careers page (checked ${j.posting.checked}). It’s probably no longer accepting applicants.` },
+  filled: { label: 'Position closed', detail: j => `Confirmed closed: the company’s careers page shows this job is no longer accepting applications (checked ${j.posting.checked}). Don’t apply to this one.` },
   unverified: { label: 'Can’t verify', detail: j => `We couldn’t find this job on the company’s own website (checked ${j.posting.checked}). It might be a ghost or fake posting. Ask Career Services before applying.` },
 };
 
