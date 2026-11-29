@@ -1,6 +1,6 @@
-# Michigan State — Student Support
+# MSU Robot Career Assistant
 
-A tablet-friendly robot screen prototype with an animated welcome face, simulated conversations, interview practice, a local resume draft builder, and sample campus/career events.
+A view-only, tablet-friendly screen for a robot career assistant: an animated welcome face, simulated conversations, internship recommendations by field, resume and interview tips, and career resources.
 
 ## Start
 
@@ -13,14 +13,17 @@ Open the local URL printed in your terminal. On a tablet on the same Wi-Fi, use 
 
 ## Try the prototype
 
-- Tap the welcome screen to open the home screen.
-- Choose interview practice, resume help, career events, or campus events.
-- Use **Tap to talk** to choose a simulated spoken prompt.
-- Open **Test controls** to simulate a visitor, skip to a topic, enable optional spoken responses, or restart.
-- Save sample events to **My plans**. Saved event IDs stay in this browser’s local storage.
-- Create and download a plain-text resume draft. Resume details stay in memory in the current tab.
+- The tablet sits on the robot's body (the robot has its own head), so the screen has no face. Tap the start screen, then one of six options.
+- **Find jobs:** pick a field to see sample internships. Tap **Compare** on 2–3 of them to see them side by side.
+- **Practice with me:** the robot asks interview questions out loud (sound-wave bars move while it talks), gives you 60 seconds to answer out loud, then shows a tip.
+- **Application help:** resume tips and a resume builder (download a .txt draft); an interview question bank by category, plus typed interview practice.
+- **Alumni finder:** answer three tap questions to get matched with sample alumni (simple rules, not AI), or browse by field. Profiles include a QR code to MSU alumni on LinkedIn.
+- **Career resources:** Career Services, Handshake, career events, and a December calendar. Each event has a QR code that adds it to your phone's calendar.
+- **Campus events** and **My plans** (bookmarked events, saved in this browser's local storage).
+- **Tap to talk** offers simulated spoken prompts. **Test controls** jump to any feature, toggle spoken responses, or restart.
+- Jump straight to a screen with the URL, for example `?screen=jobs&field=healthcare`, `?screen=compare&compare=h1,h2`, or `?screen=help&tab=interview`.
 
-This prototype has no microphone recording, AI connection, live event feed, or event registration. Interview feedback is general scripted guidance; all events are sample content at real, verified MSU venues. Dates and times are examples, not live listings. Optional speech uses the browser’s built-in text-to-speech service.
+Internship listings and alumni profiles are made-up sample content. Events are sample content at real, verified MSU venues; dates and times are examples. Speech uses the browser's built-in text-to-speech. Content lives in `src/data.js`.
 
 ## Production build
 
